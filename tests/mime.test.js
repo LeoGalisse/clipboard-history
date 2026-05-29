@@ -15,4 +15,9 @@ eq(decideCapture(['application/octet-stream'], {excludeSecrets: true}).action, '
    'skips unsupported types');
 ok(isSecret(['x-kde-passwordManagerHint']), 'isSecret detects kde hint');
 
+eq(decideCapture([]).action, 'skip', 'empty mime list skips (default excludeSecrets)');
+ok(isSecret(['application/x-secret']), 'isSecret detects x-secret');
+ok(isSecret(['text/x-moz-password']), 'isSecret detects moz password');
+ok(!isSecret(['text/plain']), 'isSecret false for plain text');
+
 finish();

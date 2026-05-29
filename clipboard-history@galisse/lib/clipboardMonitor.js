@@ -49,12 +49,12 @@ export class ClipboardMonitor {
       this._clipboard.get_content(St.ClipboardType.CLIPBOARD, 'image/png', (cb, bytes) => {
         const data = bytes?.get_data();
         if (data && data.length)
-          this._storage.addImage(data);
+          this._storage?.addImage(data);
       });
     } else if (decision.action === 'text') {
       this._clipboard.get_text(St.ClipboardType.CLIPBOARD, (cb, text) => {
         if (text)
-          this._storage.addText(text);
+          this._storage?.addText(text);
       });
     }
   }

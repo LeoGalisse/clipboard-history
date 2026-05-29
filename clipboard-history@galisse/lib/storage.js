@@ -69,9 +69,13 @@ export class Storage {
   }
 
   _save() {
-    const data = new TextEncoder().encode(JSON.stringify(this._entries));
-    this._indexFile().replace_contents(
-      data, null, false, Gio.FileCreateFlags.REPLACE_DESTINATION, null);
+    try {
+      const data = new TextEncoder().encode(JSON.stringify(this._entries));
+      this._indexFile().replace_contents(
+        data, null, false, Gio.FileCreateFlags.REPLACE_DESTINATION, null);
+    } catch (e) {
+      logError(e, 'clipboard-history: failed to save index');
+    }
   }
 
   _newId() {
@@ -105,8 +109,13 @@ export class Storage {
       return null;
     const id = this._newId();
     const imageFile = `${id}.png`;
-    Gio.File.new_for_path(this._path(imageFile)).replace_contents(
-      bytes, null, false, Gio.FileCreateFlags.REPLACE_DESTINATION, null);
+    try {
+      Gio.File.new_for_path(this._path(imageFile)).replace_contents(
+        bytes, null, false, Gio.FileCreateFlags.REPLACE_DESTINATION, null);
+    } catch (e) {
+      logError(e, 'clipboard-history: failed to write image blob');
+      return null;
+    }
     const entry = {id, type: 'image', imageFile, hash, ts: ts ?? this._now()};
     this._entries.unshift(entry);
     this._evict();

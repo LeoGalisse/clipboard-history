@@ -60,6 +60,8 @@ class HistoryPopup extends St.BoxLayout {
   }
 
   open() {
+    if (this._isOpen)
+      return;
     this._entries = this._storage.load();
     this._search.set_text('');
     this._selected = 0;
@@ -84,6 +86,12 @@ class HistoryPopup extends St.BoxLayout {
       this._grab = null;
     }
     this.hide();
+  }
+
+  vfunc_destroy() {
+    this.close();
+    Main.layoutManager.removeChrome(this);
+    super.vfunc_destroy();
   }
 
   _position() {

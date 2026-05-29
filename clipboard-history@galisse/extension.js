@@ -12,6 +12,7 @@ import {HistoryPopup} from './lib/historyPopup.js';
 
 export default class ClipboardHistoryExtension extends Extension {
   enable() {
+    this._resumeTimeoutId = 0;
     this._settings = this.getSettings();
 
     const dir = GLib.build_filenamev([GLib.get_user_data_dir(), this.uuid]);
@@ -42,6 +43,10 @@ export default class ClipboardHistoryExtension extends Extension {
 
   disable() {
     Main.wm.removeKeybinding('toggle-history');
+    if (this._resumeTimeoutId) {
+      GLib.Source.remove(this._resumeTimeoutId);
+      this._resumeTimeoutId = 0;
+    }
     if (this._maxEntriesId) {
       this._settings.disconnect(this._maxEntriesId);
       this._maxEntriesId = 0;
@@ -64,15 +69,23 @@ export default class ClipboardHistoryExtension extends Extension {
   }
 
   _applyEntry(entry) {
+    if (this._resumeTimeoutId) {
+      GLib.Source.remove(this._resumeTimeoutId);
+      this._resumeTimeoutId = 0;
+    }
     this._monitor.suspend();
     if (entry.type === 'image') {
-      const [ok, bytes] = GLib.file_get_contents(this._storage.imagePath(entry));
+      const path = this._storage.imagePath(entry);
+      const [ok, bytes] = GLib.file_get_contents(path);
       if (ok)
         this._clipboard.set_content(St.ClipboardType.CLIPBOARD, 'image/png', new GLib.Bytes(bytes));
+      else
+        logError(new Error(`cannot read image: ${path}`), 'clipboard-history: apply image');
     } else {
       this._clipboard.set_text(St.ClipboardType.CLIPBOARD, entry.text);
     }
-    GLib.timeout_add(GLib.PRIORITY_DEFAULT, 250, () => {
+    this._resumeTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 250, () => {
+      this._resumeTimeoutId = 0;
       this._monitor?.resume();
       return GLib.SOURCE_REMOVE;
     });

@@ -1,0 +1,8 @@
+{
+  "uuid": "clipboard-history@galisse",
+  "name": "Clipboard History",
+  "description": "Windows-style clipboard history (text + images) with a Super+V popup.",
+  "shell-version": ["46"],
+  "settings-schema": "org.gnome.shell.extensions.clipboard-history",
+  "version": 1
+}

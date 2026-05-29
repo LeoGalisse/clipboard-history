@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.clipboard-history"
+          path="/org/gnome/shell/extensions/clipboard-history/">
+    <key name="max-entries" type="i">
+      <default>50</default>
+      <range min="5" max="500"/>
+      <summary>Maximum history entries</summary>
+    </key>
+    <key name="max-image-bytes" type="i">
+      <default>10485760</default>
+      <summary>Maximum image size to store, in bytes</summary>
+    </key>
+    <key name="exclude-secrets" type="b">
+      <default>true</default>
+      <summary>Skip password-manager / secret clipboard content</summary>
+    </key>
+    <key name="toggle-history" type="as">
+      <default><![CDATA[['<Super>v']]]></default>
+      <summary>Keybinding to open clipboard history</summary>
+    </key>
+  </schema>
+</schemalist>

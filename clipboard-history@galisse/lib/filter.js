@@ -1,5 +1,5 @@
 export function entryLabel(entry) {
-  return entry.type === 'text' ? entry.text : `image • ${entry.ts}`;
+  return entry.type === 'text' ? (entry.text ?? '') : `image • ${entry.ts}`;
 }
 
 export function filterEntries(entries, query) {

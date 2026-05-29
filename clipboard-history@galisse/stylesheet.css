@@ -1,3 +1,6 @@
+.cliphist-backdrop {
+  background-color: transparent;
+}
 .cliphist-popup {
   background-color: rgba(30, 30, 30, 0.97);
   border-radius: 12px;

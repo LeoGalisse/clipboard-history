@@ -10,14 +10,18 @@ import {filterEntries, entryLabel} from './filter.js';
 const THUMB = 40;
 
 export const HistoryPopup = GObject.registerClass(
-class HistoryPopup extends St.BoxLayout {
+class HistoryPopup extends St.Widget {
   // storage: Storage instance. onPick: (entry) => void.
   _init(storage, onPick) {
+    // The popup is a full-monitor, transparent, reactive backdrop; the actual
+    // content lives in a centered child box. Grabbing the backdrop (not the
+    // box) means clicks anywhere on the monitor land on an actor we own, so a
+    // click outside the box can dismiss the popup.
     super._init({
-      vertical: true,
-      style_class: 'cliphist-popup',
+      style_class: 'cliphist-backdrop',
       reactive: true,
       can_focus: true,
+      layout_manager: new Clutter.BinLayout(),
     });
     this._storage = storage;
     this._onPick = onPick;
@@ -28,6 +32,16 @@ class HistoryPopup extends St.BoxLayout {
     this._isOpen = false;
     this._grab = null;
 
+    this._box = new St.BoxLayout({
+      vertical: true,
+      style_class: 'cliphist-popup',
+      reactive: true,
+      can_focus: true,
+      x_align: Clutter.ActorAlign.CENTER,
+      y_align: Clutter.ActorAlign.CENTER,
+    });
+    this.add_child(this._box);
+
     this._search = new St.Entry({
       style_class: 'cliphist-search',
       hint_text: 'Search clipboard…',
@@ -36,12 +50,12 @@ class HistoryPopup extends St.BoxLayout {
     });
     this._search.clutter_text.connect('text-changed', () => this._refilter());
     this._search.clutter_text.connect('key-press-event', (a, e) => this._onKey(e));
-    this.add_child(this._search);
+    this._box.add_child(this._search);
 
     this._scroll = new St.ScrollView({style_class: 'cliphist-scroll', y_expand: true});
     this._list = new St.BoxLayout({vertical: true, style_class: 'cliphist-list'});
     this._scroll.add_child(this._list);
-    this.add_child(this._scroll);
+    this._box.add_child(this._scroll);
 
     this._clearBtn = new St.Button({label: 'Clear all', style_class: 'cliphist-clear'});
     this._clearBtn.connect('clicked', () => {
@@ -49,7 +63,17 @@ class HistoryPopup extends St.BoxLayout {
       this._entries = this._storage.entries;
       this._refilter();
     });
-    this.add_child(this._clearBtn);
+    this._box.add_child(this._clearBtn);
+
+    // A press whose source is the backdrop itself (not the content box or any
+    // of its descendants) is a click outside the popup — dismiss.
+    this.connect('button-press-event', (actor, event) => {
+      if (event.get_source() === this) {
+        this.close();
+        return Clutter.EVENT_STOP;
+      }
+      return Clutter.EVENT_PROPAGATE;
+    });
 
     Main.layoutManager.addChrome(this);
     this.hide();
@@ -96,11 +120,11 @@ class HistoryPopup extends St.BoxLayout {
 
   _position() {
     const mon = Main.layoutManager.primaryMonitor;
+    this.set_position(mon.x, mon.y);
+    this.set_size(mon.width, mon.height);
     const w = Math.min(640, Math.floor(mon.width * 0.5));
     const h = Math.min(520, Math.floor(mon.height * 0.6));
-    this.set_size(w, h);
-    this.set_position(mon.x + Math.floor((mon.width - w) / 2),
-                      mon.y + Math.floor((mon.height - h) / 2));
+    this._box.set_size(w, h);
   }
 
   _refilter() {

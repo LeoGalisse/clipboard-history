@@ -63,8 +63,17 @@ class HistoryPopup extends St.Widget {
     });
     this.add_child(this._box);
 
-    // Header row at the very top (Task 7 may extend it with more controls).
-    this._header = new St.BoxLayout({style_class: 'cliphist-header'});
+    // Control row (pause / auto-paste / gear). x_expand:false keeps it sized to
+    // its content (St.BoxLayout otherwise inherits expand from its children and
+    // stretches full-width, defeating the centring); x_align:CENTER then lets
+    // the BinLayout wrapper below centre it — the same mechanism `this` uses to
+    // centre `_box` on screen.
+    this._header = new St.BoxLayout({
+      style_class: 'cliphist-header',
+      x_expand: false,
+      x_align: Clutter.ActorAlign.CENTER,
+      y_align: Clutter.ActorAlign.CENTER,
+    });
     this._pauseBtn = new St.Button({style_class: 'cliphist-pause-btn'});
     this._pauseBtn.connect('clicked', () => {
       this._onTogglePause?.();
@@ -88,12 +97,12 @@ class HistoryPopup extends St.Widget {
     });
     this._header.add_child(this._gearBtn);
 
-    this._box.add_child(this._header);
-
-    // Paused banner (hidden by default), just under the header.
-    this._pausedBanner = new St.Label({text: 'Capture paused', style_class: 'cliphist-paused'});
-    this._pausedBanner.hide();
-    this._box.add_child(this._pausedBanner);
+    // Full-width wrapper whose BinLayout centres the content-sized control row.
+    this._headerWrap = new St.Widget({
+      x_expand: true,
+      layout_manager: new Clutter.BinLayout(),
+    });
+    this._headerWrap.add_child(this._header);
 
     // Initialise the pause button label now so it reads correctly even before
     // the popup is first opened. _getPaused is already stored above; updatePauseUI
@@ -123,6 +132,9 @@ class HistoryPopup extends St.Widget {
     });
     this._box.add_child(this._clearBtn);
 
+    // Control row (pause / auto-paste / gear) sits beneath "Clear all".
+    this._box.add_child(this._headerWrap);
+
     // A press outside the content box (i.e. on the surrounding backdrop) is a
     // click outside the popup — dismiss. Coordinate test rather than event
     // source, so it works regardless of which descendant reports as source.
@@ -149,8 +161,7 @@ class HistoryPopup extends St.Widget {
 
   updatePauseUI() {
     const paused = this._getPaused?.() ?? false;
-    this._pauseBtn.set_label(paused ? '▶ Resume capture' : '⏸ Pause capture');
-    if (paused) this._pausedBanner.show(); else this._pausedBanner.hide();
+    this._pauseBtn.set_label(paused ? 'Capture: off' : 'Capture: on');
   }
 
   updateAutoPasteUI() {

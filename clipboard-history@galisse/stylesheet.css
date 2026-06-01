@@ -4,7 +4,7 @@
 .cliphist-popup {
   background-color: rgba(30, 30, 30, 0.97);
   border-radius: 12px;
-  padding: 12px;
+  padding: 12px 12px 18px;
   spacing: 8px;
   border: 1px solid rgba(255, 255, 255, 0.12);
 }
@@ -12,7 +12,7 @@
   margin-bottom: 8px;
 }
 .cliphist-scroll {
-  min-height: 200px;
+  min-height: 150px;
 }
 .cliphist-row {
   padding: 6px 8px;
@@ -46,8 +46,9 @@
 .cliphist-pin { min-width: 24px; padding: 0 4px; }
 .cliphist-confirm { background-color: rgba(80,40,40,0.6); border-radius: 8px; padding: 8px; spacing: 8px; }
 .cliphist-confirm-danger { color: #ff8a80; }
-.cliphist-paused { background-color: rgba(90,70,20,0.5); color: #ffd54f; border-radius: 8px; padding: 6px 10px; }
-.cliphist-pause-btn { min-width: 28px; }
-.cliphist-header { spacing: 6px; }
-.cliphist-gear { min-width: 28px; padding: 2px; }
-.cliphist-autopaste-btn { padding: 2px 6px; }
+/* Fixed footprints with centred text so the toggling labels (Capture on/off,
+   Auto-paste on/off) keep a stable size and the row never shifts. */
+.cliphist-pause-btn { min-width: 120px; height: 28px; text-align: center; padding: 2px 6px; }
+.cliphist-autopaste-btn { min-width: 120px; height: 28px; text-align: center; padding: 2px 6px; }
+.cliphist-header { spacing: 6px; margin-top: 8px; margin-bottom: 4px; }
+.cliphist-gear { min-width: 28px; height: 28px; padding: 2px; }

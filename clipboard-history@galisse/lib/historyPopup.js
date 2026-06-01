@@ -12,16 +12,16 @@ const THUMB = 40;
 
 export const HistoryPopup = GObject.registerClass(
 class HistoryPopup extends St.Widget {
-  // storage: Storage instance. onPick: (entry, {copyOnly}) => void.
-  // getCurrentId: () => string|null — id of the entry currently on the clipboard.
-  // onBeforeOpen: () => void — called just before pushModal; snapshot focus here.
-  // onTogglePause: () => void — flip the session capture-pause flag.
-  // getPaused: () => boolean — current session capture-pause state.
-  // onOpenPrefs: () => void — open the extension preferences window.
-  // onToggleAutoPaste: () => void — flip the auto-paste setting.
-  // getAutoPaste: () => boolean — current auto-paste setting value.
-  _init(storage, onPick, getCurrentId, onBeforeOpen, onTogglePause, getPaused,
-        onOpenPrefs, onToggleAutoPaste, getAutoPaste) {
+  // storage: Storage instance. callbacks: an object with these keys:
+  //   onPick: (entry, {copyOnly}) => void.
+  //   getCurrentId: () => string|null — id of the entry currently on the clipboard.
+  //   onBeforeOpen: () => void — called just before pushModal; snapshot focus here.
+  //   onTogglePause: () => void — flip the session capture-pause flag.
+  //   getPaused: () => boolean — current session capture-pause state.
+  //   onOpenPrefs: () => void — open the extension preferences window.
+  //   onToggleAutoPaste: () => void — flip the auto-paste setting.
+  //   getAutoPaste: () => boolean — current auto-paste setting value.
+  _init(storage, callbacks = {}) {
     // The popup is a full-monitor, transparent, reactive backdrop; the actual
     // content lives in a centered child box. Grabbing the backdrop (not the
     // box) means clicks anywhere on the monitor land on an actor we own, so a
@@ -33,6 +33,8 @@ class HistoryPopup extends St.Widget {
       layout_manager: new Clutter.BinLayout(),
     });
     this._storage = storage;
+    const {onPick, getCurrentId, onBeforeOpen, onTogglePause, getPaused,
+           onOpenPrefs, onToggleAutoPaste, getAutoPaste} = callbacks;
     this._onPick = onPick;
     this._getCurrentId = getCurrentId;
     this._onBeforeOpen = onBeforeOpen;
@@ -70,7 +72,7 @@ class HistoryPopup extends St.Widget {
     });
     this._header.add_child(this._pauseBtn);
 
-    this._autoPasteBtn = new St.Button({style_class: 'cliphist-toggle'});
+    this._autoPasteBtn = new St.Button({style_class: 'cliphist-autopaste-btn'});
     this._autoPasteBtn.connect('clicked', () => {
       this._onToggleAutoPaste?.();
       return Clutter.EVENT_STOP;

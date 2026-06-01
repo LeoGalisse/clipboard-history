@@ -47,17 +47,16 @@ export default class ClipboardHistoryExtension extends Extension {
     this._monitor.enable();
 
     this._clipboard = St.Clipboard.get_default();
-    this._popup = new HistoryPopup(
-      this._storage,
-      (entry, opts) => this._applyEntry(entry, opts),
-      () => this._currentId,
-      () => { this._rememberFocus(); },
-      () => this.togglePause(),
-      () => this._paused,
-      () => this.openPrefs(),
-      () => this.toggleAutoPaste(),
-      () => this._settings.get_boolean('auto-paste'),
-    );
+    this._popup = new HistoryPopup(this._storage, {
+      onPick: (entry, opts) => this._applyEntry(entry, opts),
+      getCurrentId: () => this._currentId,
+      onBeforeOpen: () => { this._rememberFocus(); },
+      onTogglePause: () => this.togglePause(),
+      getPaused: () => this._paused,
+      onOpenPrefs: () => this.openPrefs(),
+      onToggleAutoPaste: () => this.toggleAutoPaste(),
+      getAutoPaste: () => this._settings.get_boolean('auto-paste'),
+    });
 
     Main.wm.addKeybinding(
       'toggle-history',

@@ -97,7 +97,7 @@ export default class ClipboardHistoryPrefs extends ExtensionPreferences {
         if (keyval === Gdk.KEY_Escape) { cleanup(); return Gdk.EVENT_STOP; }
         const mods = state & Gtk.accelerator_get_default_mod_mask();
         // Require at least one modifier so a bare key can't hijack typing.
-        if (mods === 0 && keyval !== Gdk.KEY_F1) { return Gdk.EVENT_STOP; }
+        if (mods === 0 && keyval !== Gdk.KEY_F1) { cleanup(); return Gdk.EVENT_STOP; }
         const accel = Gtk.accelerator_name(keyval, mods);
         if (accel && Gtk.accelerator_valid(keyval, mods)) {
           settings.set_strv('toggle-history', [accel]);

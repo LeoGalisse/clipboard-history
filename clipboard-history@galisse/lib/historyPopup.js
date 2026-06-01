@@ -38,6 +38,7 @@ class HistoryPopup extends St.Widget {
     this._isOpen = false;
     this._grab = null;
     this._flashId = 0;
+    this._confirmBar = null;
 
     this._box = new St.BoxLayout({
       vertical: true,
@@ -66,9 +67,8 @@ class HistoryPopup extends St.Widget {
 
     this._clearBtn = new St.Button({label: 'Clear all', style_class: 'cliphist-clear'});
     this._clearBtn.connect('clicked', () => {
-      this._storage.clear();
-      this._entries = this._storage.entries;
-      this._refilter();
+      this._confirmClear();
+      return Clutter.EVENT_STOP;
     });
     this._box.add_child(this._clearBtn);
 
@@ -99,6 +99,8 @@ class HistoryPopup extends St.Widget {
   open() {
     if (this._isOpen)
       return;
+    if (this._confirmBar)
+      this._dismissConfirm();
     this._entries = this._storage.load();
     this._search.set_text('');
     this._selected = 0;
@@ -124,6 +126,8 @@ class HistoryPopup extends St.Widget {
       GLib.Source.remove(this._flashId);
       this._flashId = 0;
     }
+    if (this._confirmBar)
+      this._dismissConfirm();
     if (!this._isOpen)
       return;
     this._isOpen = false;
@@ -244,9 +248,64 @@ class HistoryPopup extends St.Widget {
     }
   }
 
+  _confirmClear() {
+    if (this._confirmBar) return;
+    const unpinned = this._entries.filter(e => !e.pinned).length;
+    const pinned = this._entries.length - unpinned;
+
+    const bar = new St.BoxLayout({style_class: 'cliphist-confirm', vertical: false,
+                                  x_expand: true});
+    const msgText = pinned > 0
+      ? `Clear ${unpinned} entries? ${pinned} pinned will stay.`
+      : `Clear ${unpinned} entries?`;
+    bar.add_child(new St.Label({text: msgText, x_expand: true,
+                                y_align: Clutter.ActorAlign.CENTER}));
+
+    const clearBtn = new St.Button({label: `Clear ${unpinned}`, style_class: 'cliphist-clear'});
+    clearBtn.connect('clicked', () => {
+      this._storage.clear();
+      this._entries = this._storage.entries;
+      this._dismissConfirm();
+      this._refilter();
+      return Clutter.EVENT_STOP;
+    });
+    bar.add_child(clearBtn);
+
+    if (pinned > 0) {
+      const dangerBtn = new St.Button({label: 'Clear everything',
+                                       style_class: 'cliphist-clear cliphist-confirm-danger'});
+      dangerBtn.connect('clicked', () => {
+        this._storage.clearAll();
+        this._entries = this._storage.entries;
+        this._dismissConfirm();
+        this._refilter();
+        return Clutter.EVENT_STOP;
+      });
+      bar.add_child(dangerBtn);
+    }
+
+    const cancelBtn = new St.Button({label: 'Cancel', style_class: 'cliphist-clear'});
+    cancelBtn.connect('clicked', () => {
+      this._dismissConfirm();
+      return Clutter.EVENT_STOP;
+    });
+    bar.add_child(cancelBtn);
+
+    this._confirmBar = bar;
+    this._box.insert_child_at_index(bar, 0);
+  }
+
+  _dismissConfirm() {
+    if (!this._confirmBar) return;
+    this._box.remove_child(this._confirmBar);
+    this._confirmBar.destroy();
+    this._confirmBar = null;
+  }
+
   _onKey(event) {
     const sym = event.get_key_symbol();
     if (sym === Clutter.KEY_Escape) {
+      if (this._confirmBar) { this._dismissConfirm(); return Clutter.EVENT_STOP; }
       this.close();
       return Clutter.EVENT_STOP;
     }

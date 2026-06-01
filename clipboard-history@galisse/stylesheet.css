@@ -44,3 +44,5 @@
 }
 .cliphist-section-header { color: rgba(255,255,255,0.5); padding: 4px 8px 2px; font-weight: bold; }
 .cliphist-pin { min-width: 24px; padding: 0 4px; }
+.cliphist-confirm { background-color: rgba(80,40,40,0.6); border-radius: 8px; padding: 8px; spacing: 8px; }
+.cliphist-confirm-danger { color: #ff8a80; }

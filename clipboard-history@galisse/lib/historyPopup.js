@@ -1,4 +1,5 @@
 import GObject from 'gi://GObject';
+import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
 import St from 'gi://St';
 import Shell from 'gi://Shell';
@@ -34,6 +35,7 @@ class HistoryPopup extends St.Widget {
     this._selected = 0;
     this._isOpen = false;
     this._grab = null;
+    this._flashId = 0;
 
     this._box = new St.BoxLayout({
       vertical: true,
@@ -115,6 +117,10 @@ class HistoryPopup extends St.Widget {
   }
 
   close() {
+    if (this._flashId) {
+      GLib.Source.remove(this._flashId);
+      this._flashId = 0;
+    }
     if (!this._isOpen)
       return;
     this._isOpen = false;
@@ -150,6 +156,17 @@ class HistoryPopup extends St.Widget {
   _rebuild() {
     this._list.destroy_all_children();
     this._rows = [];
+    if (!this._filtered.length) {
+      const msg = this._search.get_text().trim()
+        ? 'No matches'
+        : "Nothing copied yet — copy something and it'll show up here";
+      this._list.add_child(new St.Label({
+        text: msg, style_class: 'cliphist-empty',
+        x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER,
+      }));
+      this._highlight();   // safe no-op with zero rows
+      return;
+    }
     this._filtered.forEach((entry, i) => {
       const row = this._makeRow(entry, i);
       this._list.add_child(row);
@@ -240,7 +257,14 @@ class HistoryPopup extends St.Widget {
     const entry = this._filtered[i];
     if (!entry)
       return;
-    this.close();
-    this._onPick(entry);
+    const row = this._rows[i];
+    if (row) row.add_style_class_name('cliphist-row-copied');
+    // Defer close so the cue is visible, then hand off.
+    this._flashId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 140, () => {
+      this._flashId = 0;
+      this.close();
+      this._onPick(entry);
+      return GLib.SOURCE_REMOVE;
+    });
   }
 });

@@ -36,3 +36,5 @@
 .cliphist-thumb {
   border-radius: 4px;
 }
+.cliphist-empty { color: rgba(255,255,255,0.55); padding: 24px; font-style: italic; }
+.cliphist-row-copied { background-color: rgba(120, 220, 120, 0.45); }

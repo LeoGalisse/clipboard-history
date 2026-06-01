@@ -58,7 +58,7 @@ export default class ClipboardHistoryPrefs extends ExtensionPreferences {
     group2.add(appsRow);
 
     const patternsRow = new Adw.EntryRow({
-      title: 'Excluded text patterns (regex, comma-separated)',
+      title: 'Excluded text patterns (regex, comma-separated — avoid commas inside a pattern)',
       show_apply_button: true,
     });
     patternsRow.set_text(settings.get_strv('exclude-patterns').join(', '));

@@ -69,6 +69,11 @@ class HistoryPopup extends St.Widget {
     this._pausedBanner.hide();
     this._box.add_child(this._pausedBanner);
 
+    // Initialise the pause button label now so it reads correctly even before
+    // the popup is first opened. _getPaused is already stored above; updatePauseUI
+    // uses optional-chaining (?.) so this is safe if getPaused was not supplied.
+    this.updatePauseUI();
+
     this._search = new St.Entry({
       style_class: 'cliphist-search',
       hint_text: 'Search clipboard…',
@@ -329,8 +334,10 @@ class HistoryPopup extends St.Widget {
 
     this._confirmBar = bar;
     // Insert just before the scroll view, robust to header/banner above.
-    const idx = this._box.get_children().indexOf(this._scroll);
-    this._box.insert_child_at_index(bar, idx);
+    // Guard against indexOf returning -1 (shouldn't happen, but be defensive).
+    const children = this._box.get_children();
+    const idx = children.indexOf(this._scroll);
+    this._box.insert_child_at_index(bar, idx >= 0 ? idx : children.length);
   }
 
   _dismissConfirm() {

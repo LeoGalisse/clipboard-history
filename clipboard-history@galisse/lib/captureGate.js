@@ -8,6 +8,9 @@ export function shouldCapture({decision, paused = false, sourceApp = null,
   if (sourceApp && excludeApps.includes(sourceApp))
     return {capture: false, reason: 'excluded-app'};
   if (decision.action === 'text' && typeof text === 'string') {
+    // Patterns are user-supplied and tested synchronously on the shell's main
+    // thread; a pathological (catastrophic-backtracking) pattern can stall it.
+    // Acceptable: a user can only affect their own shell.
     for (const p of excludePatterns) {
       let re;
       try { re = new RegExp(p); } catch (_) { continue; }   // invalid pattern: ignore

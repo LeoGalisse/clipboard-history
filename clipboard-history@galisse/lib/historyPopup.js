@@ -253,23 +253,33 @@ class HistoryPopup extends St.Widget {
     const unpinned = this._entries.filter(e => !e.pinned).length;
     const pinned = this._entries.length - unpinned;
 
+    if (this._entries.length === 0) return;
+
     const bar = new St.BoxLayout({style_class: 'cliphist-confirm', vertical: false,
                                   x_expand: true});
-    const msgText = pinned > 0
-      ? `Clear ${unpinned} entries? ${pinned} pinned will stay.`
-      : `Clear ${unpinned} entries?`;
+
+    let msgText;
+    if (unpinned > 0 && pinned > 0)
+      msgText = `Clear ${unpinned} entries? ${pinned} pinned will stay.`;
+    else if (unpinned > 0)
+      msgText = `Clear ${unpinned} entries?`;
+    else
+      msgText = `Clear all ${pinned} pinned entries?`;
+
     bar.add_child(new St.Label({text: msgText, x_expand: true,
                                 y_align: Clutter.ActorAlign.CENTER}));
 
-    const clearBtn = new St.Button({label: `Clear ${unpinned}`, style_class: 'cliphist-clear'});
-    clearBtn.connect('clicked', () => {
-      this._storage.clear();
-      this._entries = this._storage.entries;
-      this._dismissConfirm();
-      this._refilter();
-      return Clutter.EVENT_STOP;
-    });
-    bar.add_child(clearBtn);
+    if (unpinned > 0) {
+      const clearBtn = new St.Button({label: `Clear ${unpinned}`, style_class: 'cliphist-clear'});
+      clearBtn.connect('clicked', () => {
+        this._storage.clear();
+        this._entries = this._storage.entries;
+        this._dismissConfirm();
+        this._refilter();
+        return Clutter.EVENT_STOP;
+      });
+      bar.add_child(clearBtn);
+    }
 
     if (pinned > 0) {
       const dangerBtn = new St.Button({label: 'Clear everything',
@@ -292,7 +302,7 @@ class HistoryPopup extends St.Widget {
     bar.add_child(cancelBtn);
 
     this._confirmBar = bar;
-    this._box.insert_child_at_index(bar, 0);
+    this._box.insert_child_at_index(bar, 1);
   }
 
   _dismissConfirm() {

@@ -6,7 +6,7 @@ import Shell from 'gi://Shell';
 import Clutter from 'gi://Clutter';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import {filterEntries, entryLabel} from './filter.js';
+import {filterEntries, entryLabel, orderForView} from './filter.js';
 
 const THUMB = 40;
 
@@ -150,7 +150,7 @@ class HistoryPopup extends St.Widget {
   }
 
   _refilter() {
-    this._filtered = filterEntries(this._entries, this._search.get_text());
+    this._filtered = orderForView(filterEntries(this._entries, this._search.get_text()));
     if (this._selected >= this._filtered.length)
       this._selected = Math.max(0, this._filtered.length - 1);
     this._rebuild();
@@ -183,6 +183,10 @@ class HistoryPopup extends St.Widget {
     // actors), giving a hover highlight separate from keyboard selection.
     const row = new St.BoxLayout({style_class: 'cliphist-row', reactive: true,
                                   track_hover: true, x_expand: true});
+    if (i < 9) {
+      row.add_child(new St.Label({text: String(i + 1), style_class: 'cliphist-index',
+                                  y_align: Clutter.ActorAlign.CENTER}));
+    }
     if (entry.type === 'image') {
       const thumb = this._thumbnail(entry);
       if (thumb)
@@ -238,6 +242,14 @@ class HistoryPopup extends St.Widget {
       const copyOnly = !!(event.get_state() & Clutter.ModifierType.CONTROL_MASK);
       this._pick(this._selected, copyOnly);
       return Clutter.EVENT_STOP;
+    }
+    if (sym >= Clutter.KEY_1 && sym <= Clutter.KEY_9) {
+      const idx = sym - Clutter.KEY_1;          // '1' -> 0
+      if (idx < this._filtered.length) {
+        const copyOnly = !!(event.get_state() & Clutter.ModifierType.CONTROL_MASK);
+        this._pick(idx, copyOnly);
+        return Clutter.EVENT_STOP;
+      }
     }
     return Clutter.EVENT_PROPAGATE;
   }

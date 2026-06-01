@@ -1,4 +1,4 @@
-import {filterEntries, entryLabel} from '../clipboard-history@galisse/lib/filter.js';
+import {filterEntries, entryLabel, orderForView} from '../clipboard-history@galisse/lib/filter.js';
 import {ok, eq, finish} from './harness.js';
 
 print('# filter');
@@ -19,5 +19,22 @@ ok(entryLabel(entries[2]).startsWith('image'), 'image label starts with "image"'
 const malformed = [{type: 'text', ts: 9}];
 eq(filterEntries(malformed, 'anything').length, 0, 'missing text does not throw, no match');
 ok(entryLabel(malformed[0]) === '', 'missing text yields empty label');
+
+// orderForView: with no pins, returns input order unchanged (recency).
+{
+  const es = [{type:'text',text:'a',ts:3}, {type:'text',text:'b',ts:2}];
+  eq(orderForView(es).map(e => e.text), ['a','b'], 'no pins keeps recency order');
+}
+
+// orderForView: pinned entries come first, preserving relative order within each group.
+{
+  const es = [
+    {type:'text',text:'a',ts:5,pinned:false},
+    {type:'text',text:'b',ts:4,pinned:true},
+    {type:'text',text:'c',ts:3,pinned:false},
+    {type:'text',text:'d',ts:2,pinned:true},
+  ];
+  eq(orderForView(es).map(e => e.text), ['b','d','a','c'], 'pinned first, then recency');
+}
 
 finish();

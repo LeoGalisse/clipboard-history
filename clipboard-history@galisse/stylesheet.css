@@ -38,3 +38,7 @@
 }
 .cliphist-empty { color: rgba(255,255,255,0.55); padding: 24px; font-style: italic; }
 .cliphist-row-copied { background-color: rgba(120, 220, 120, 0.45); }
+.cliphist-index {
+  min-width: 18px; margin-right: 6px;
+  color: rgba(255,255,255,0.45); font-feature-settings: "tnum";
+}

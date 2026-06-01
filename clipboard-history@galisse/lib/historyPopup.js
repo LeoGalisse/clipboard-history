@@ -244,11 +244,16 @@ class HistoryPopup extends St.Widget {
       return Clutter.EVENT_STOP;
     }
     if (sym >= Clutter.KEY_1 && sym <= Clutter.KEY_9) {
-      const idx = sym - Clutter.KEY_1;          // '1' -> 0
-      if (idx < this._filtered.length) {
-        const copyOnly = !!(event.get_state() & Clutter.ModifierType.CONTROL_MASK);
-        this._pick(idx, copyOnly);
-        return Clutter.EVENT_STOP;
+      const state = event.get_state();
+      const alt = !!(state & Clutter.ModifierType.MOD1_MASK);
+      const superKey = !!(state & Clutter.ModifierType.SUPER_MASK);
+      if (!alt && !superKey) {
+        const idx = sym - Clutter.KEY_1;          // '1' -> 0
+        if (idx < this._filtered.length) {
+          const copyOnly = !!(state & Clutter.ModifierType.CONTROL_MASK);
+          this._pick(idx, copyOnly);
+          return Clutter.EVENT_STOP;
+        }
       }
     }
     return Clutter.EVENT_PROPAGATE;

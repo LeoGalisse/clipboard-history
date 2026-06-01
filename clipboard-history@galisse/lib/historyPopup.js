@@ -14,7 +14,7 @@ export const HistoryPopup = GObject.registerClass(
 class HistoryPopup extends St.Widget {
   // storage: Storage instance. onPick: (entry) => void.
   // getCurrentId: () => string|null — id of the entry currently on the clipboard.
-  _init(storage, onPick, getCurrentId) {
+  _init(storage, onPick, getCurrentId, onBeforeOpen) {
     // The popup is a full-monitor, transparent, reactive backdrop; the actual
     // content lives in a centered child box. Grabbing the backdrop (not the
     // box) means clicks anywhere on the monitor land on an actor we own, so a
@@ -28,6 +28,7 @@ class HistoryPopup extends St.Widget {
     this._storage = storage;
     this._onPick = onPick;
     this._getCurrentId = getCurrentId;
+    this._onBeforeOpen = onBeforeOpen;
     this._currentId = null;
     this._entries = [];
     this._filtered = [];
@@ -102,6 +103,7 @@ class HistoryPopup extends St.Widget {
     this._selected = 0;
     this._position();
     this.show();
+    this._onBeforeOpen?.();
     this._grab = Main.pushModal(this, {actionMode: Shell.ActionMode.NORMAL});
     if (!this._grab) {
       this.hide();
@@ -199,8 +201,9 @@ class HistoryPopup extends St.Widget {
       return Clutter.EVENT_STOP;
     });
     row.add_child(del);
-    row.connect('button-press-event', () => {
-      this._pick(i);
+    row.connect('button-press-event', (actor, event) => {
+      const copyOnly = !!(event.get_state() & Clutter.ModifierType.CONTROL_MASK);
+      this._pick(i, copyOnly);
       return Clutter.EVENT_STOP;
     });
     return row;
@@ -231,7 +234,8 @@ class HistoryPopup extends St.Widget {
       return Clutter.EVENT_STOP;
     }
     if (sym === Clutter.KEY_Return || sym === Clutter.KEY_KP_Enter) {
-      this._pick(this._selected);
+      const copyOnly = !!(event.get_state() & Clutter.ModifierType.CONTROL_MASK);
+      this._pick(this._selected, copyOnly);
       return Clutter.EVENT_STOP;
     }
     return Clutter.EVENT_PROPAGATE;
@@ -253,7 +257,7 @@ class HistoryPopup extends St.Widget {
     });
   }
 
-  _pick(i) {
+  _pick(i, copyOnly = false) {
     if (this._flashId) return;   // already committed; ignore further input during the flash
     const entry = this._filtered[i];
     if (!entry)
@@ -267,7 +271,7 @@ class HistoryPopup extends St.Widget {
     this._flashId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 140, () => {
       this._flashId = 0;
       this.close();
-      this._onPick(entry);
+      this._onPick(entry, {copyOnly});
       return GLib.SOURCE_REMOVE;
     });
   }

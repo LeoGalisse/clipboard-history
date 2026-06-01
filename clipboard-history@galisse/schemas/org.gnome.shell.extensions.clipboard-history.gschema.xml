@@ -15,6 +15,10 @@
       <default>true</default>
       <summary>Skip password-manager / secret clipboard content</summary>
     </key>
+    <key name="auto-paste" type="b">
+      <default>false</default>
+      <summary>Paste the picked entry into the focused app (needs ydotool or wtype)</summary>
+    </key>
     <key name="toggle-history" type="as">
       <default><![CDATA[['<Super>v']]]></default>
       <summary>Keybinding to open clipboard history</summary>

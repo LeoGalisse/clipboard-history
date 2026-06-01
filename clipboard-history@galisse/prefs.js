@@ -26,6 +26,13 @@ export default class ClipboardHistoryPrefs extends ExtensionPreferences {
     settings.bind('exclude-secrets', secretRow, 'active', Gio.SettingsBindFlags.DEFAULT);
     group.add(secretRow);
 
+    const pasteRow = new Adw.SwitchRow({
+      title: 'Auto-paste on select',
+      subtitle: 'Paste into the focused app on pick. Requires ydotool (with ydotoold) or wtype.',
+    });
+    settings.bind('auto-paste', pasteRow, 'active', Gio.SettingsBindFlags.DEFAULT);
+    group.add(pasteRow);
+
     window.add(page);
   }
 }

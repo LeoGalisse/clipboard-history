@@ -9,12 +9,17 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Storage} from './lib/storage.js';
 import {ClipboardMonitor} from './lib/clipboardMonitor.js';
 import {HistoryPopup} from './lib/historyPopup.js';
+import {detectBackend, emitPaste} from './lib/paste.js';
 
 export default class ClipboardHistoryExtension extends Extension {
   enable() {
     this._resumeTimeoutId = 0;
+    this._pasteTimeoutId = 0;
     this._currentId = null;
+    this._targetWindow = null;
+    this._missingBackendNotified = false;
     this._settings = this.getSettings();
+    this._pasteBackend = detectBackend();
 
     const dir = GLib.build_filenamev([GLib.get_user_data_dir(), this.uuid]);
     this._storage = new Storage({
@@ -33,8 +38,12 @@ export default class ClipboardHistoryExtension extends Extension {
     this._monitor.enable();
 
     this._clipboard = St.Clipboard.get_default();
-    this._popup = new HistoryPopup(this._storage, entry => this._applyEntry(entry),
-      () => this._currentId);
+    this._popup = new HistoryPopup(
+      this._storage,
+      (entry, opts) => this._applyEntry(entry, opts),
+      () => this._currentId,
+      () => { this._rememberFocus(); },
+    );
 
     Main.wm.addKeybinding(
       'toggle-history',
@@ -50,6 +59,10 @@ export default class ClipboardHistoryExtension extends Extension {
       GLib.Source.remove(this._resumeTimeoutId);
       this._resumeTimeoutId = 0;
     }
+    if (this._pasteTimeoutId) {
+      GLib.Source.remove(this._pasteTimeoutId);
+      this._pasteTimeoutId = 0;
+    }
     if (this._maxEntriesId) {
       this._settings.disconnect(this._maxEntriesId);
       this._maxEntriesId = 0;
@@ -63,6 +76,13 @@ export default class ClipboardHistoryExtension extends Extension {
     this._storage = null;
     this._settings = null;
     this._currentId = null;
+    this._targetWindow = null;
+    this._pasteBackend = null;
+  }
+
+  _rememberFocus() {
+    // The app window focused right before the popup grabbed the keyboard.
+    this._targetWindow = global.display.get_focus_window();
   }
 
   _togglePopup() {
@@ -72,7 +92,7 @@ export default class ClipboardHistoryExtension extends Extension {
       this._popup.open();
   }
 
-  _applyEntry(entry) {
+  _applyEntry(entry, opts = {}) {
     if (this._resumeTimeoutId) {
       GLib.Source.remove(this._resumeTimeoutId);
       this._resumeTimeoutId = 0;
@@ -92,6 +112,35 @@ export default class ClipboardHistoryExtension extends Extension {
     this._resumeTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 250, () => {
       this._resumeTimeoutId = 0;
       this._monitor?.resume();
+      return GLib.SOURCE_REMOVE;
+    });
+
+    const autoPaste = this._settings.get_boolean('auto-paste');
+    const copyOnly = opts.copyOnly || !autoPaste;
+
+    // Restore focus to the original window regardless of paste (so manual Ctrl+V lands right too).
+    const win = this._targetWindow;
+    this._targetWindow = null;
+    const isShell = !win || win.get_wm_class?.() === 'Gnome-shell';
+    if (win && !isShell && typeof win.activate === 'function')
+      win.activate(global.get_current_time());
+
+    if (copyOnly) return;
+    if (isShell) return;                     // never paste into the Shell itself
+    if (!this._pasteBackend) {               // missing backend: surface ONCE
+      if (!this._missingBackendNotified) {
+        this._missingBackendNotified = true;
+        Main.notify('Clipboard History',
+          'Auto-paste needs ydotool or wtype. Falling back to copy-only.');
+      }
+      return;
+    }
+    // Image auto-paste is flaky; only emit for text. Image entries fall back to copy-only.
+    if (entry.type !== 'text') return;
+    // Small delay so the target window is focused before the synthetic Ctrl+V.
+    this._pasteTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 120, () => {
+      this._pasteTimeoutId = 0;
+      emitPaste(this._pasteBackend);
       return GLib.SOURCE_REMOVE;
     });
   }

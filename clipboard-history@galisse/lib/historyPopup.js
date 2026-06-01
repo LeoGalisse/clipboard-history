@@ -276,14 +276,20 @@ class HistoryPopup extends St.Widget {
         }
       }
     }
-    if (sym === Clutter.KEY_p) {
-      const sel = this._filtered[this._selected];
-      if (sel) {
-        this._storage.setPinned(sel.id, !sel.pinned);
-        this._entries = this._storage.entries;
-        this._refilter();
+    if (sym === Clutter.KEY_p && !this._search.get_text().length) {
+      const state = event.get_state();
+      const bare = !(state & (Clutter.ModifierType.CONTROL_MASK |
+                              Clutter.ModifierType.MOD1_MASK |
+                              Clutter.ModifierType.SUPER_MASK));
+      if (bare) {
+        const sel = this._filtered[this._selected];
+        if (sel) {
+          this._storage.setPinned(sel.id, !sel.pinned);
+          this._entries = this._storage.entries;
+          this._refilter();
+        }
+        return Clutter.EVENT_STOP;
       }
-      return Clutter.EVENT_STOP;
     }
     return Clutter.EVENT_PROPAGATE;
   }

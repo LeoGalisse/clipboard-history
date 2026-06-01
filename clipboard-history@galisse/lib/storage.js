@@ -150,9 +150,9 @@ export class Storage {
     return true;
   }
 
-  // Un-pin the oldest pinned entries beyond the cap (oldest = later array
-  // position, since newest is unshifted to the front). Un-pinned entries fall
-  // back into the unpinned timeline subject to normal eviction.
+  // Un-pin the lowest-recency pinned entries beyond the cap (deepest in the
+  // timeline = later array position, since newest is unshifted to the front).
+  // Un-pinned entries fall back into the unpinned timeline subject to normal eviction.
   _enforcePinnedCap() {
     let pinned = this._entries.filter(e => e.pinned).length;
     for (let i = this._entries.length - 1; i >= 0 && pinned > this._maxPinned; i--) {

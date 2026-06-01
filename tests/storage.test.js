@@ -89,4 +89,59 @@ print('# storage');
      'corrupt index backed up');
 }
 
+// pin exempts from FIFO eviction
+{
+  const s = new Storage({dir: tmpdir(), maxEntries: 2, maxPinned: 10});
+  s.load();
+  const a = s.addText('keep', 1);
+  s.setPinned(a.id, true);
+  s.addText('x', 2); s.addText('y', 3); s.addText('z', 4);  // would evict 'keep' if unpinned
+  ok(s.entries.some(e => e.id === a.id), 'pinned entry survives eviction');
+  eq(s.entries.filter(e => !e.pinned).length, 2, 'unpinned still capped at maxEntries');
+}
+
+// clear() keeps pinned; clearAll() wipes everything
+{
+  const s = new Storage({dir: tmpdir(), maxEntries: 50, maxPinned: 10});
+  s.load();
+  const p = s.addText('pinned', 1); s.setPinned(p.id, true);
+  s.addText('temp', 2);
+  s.clear();
+  eq(s.entries.length, 1, 'clear leaves only pinned');
+  ok(s.entries[0].id === p.id, 'the survivor is the pinned one');
+  s.clearAll();
+  eq(s.entries.length, 0, 'clearAll wipes pinned too');
+}
+
+// separate pinned cap
+{
+  const s = new Storage({dir: tmpdir(), maxEntries: 50, maxPinned: 2});
+  s.load();
+  const ids = [];
+  for (let i = 0; i < 3; i++) { const e = s.addText('p'+i, i); s.setPinned(e.id, true); ids.push(e.id); }
+  eq(s.entries.filter(e => e.pinned).length, 2, 'pinned capped at maxPinned');
+}
+
+// pin state persists across reload
+{
+  const dir = tmpdir();
+  const s1 = new Storage({dir, maxEntries: 50, maxPinned: 10}); s1.load();
+  const e = s1.addText('persist pin', 1); s1.setPinned(e.id, true);
+  const s2 = new Storage({dir, maxEntries: 50, maxPinned: 10}); s2.load();
+  ok(s2.entries[0].pinned === true, 'pin flag persisted');
+}
+
+// re-copying existing content (not at head) moves it to head without duplicating, preserving pin
+{
+  const s = new Storage({dir: tmpdir(), maxEntries: 50, maxPinned: 10});
+  s.load();
+  const a = s.addText('alpha', 1);
+  s.setPinned(a.id, true);
+  s.addText('beta', 2);                 // beta now at head, alpha not at head
+  const again = s.addText('alpha', 3);  // re-copy alpha's content
+  eq(s.entries.filter(e => e.text === 'alpha').length, 1, 're-copy does not duplicate');
+  eq(s.entries[0].text, 'alpha', 're-copied entry moved to head');
+  ok(s.entries[0].pinned === true, 're-copy preserves pin flag');
+}
+
 finish();

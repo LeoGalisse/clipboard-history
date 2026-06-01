@@ -25,12 +25,15 @@ export default class ClipboardHistoryExtension extends Extension {
     this._storage = new Storage({
       dir,
       maxEntries: this._settings.get_int('max-entries'),
+      maxPinned: this._settings.get_int('max-pinned'),
       maxImageBytes: this._settings.get_int('max-image-bytes'),
     });
     this._storage.load();
 
     this._maxEntriesId = this._settings.connect('changed::max-entries', () =>
       this._storage.setMaxEntries(this._settings.get_int('max-entries')));
+    this._maxPinnedId = this._settings.connect('changed::max-pinned', () =>
+      this._storage.setMaxPinned(this._settings.get_int('max-pinned')));
 
     this._monitor = new ClipboardMonitor(this._storage,
       () => ({excludeSecrets: this._settings.get_boolean('exclude-secrets')}),
@@ -66,6 +69,10 @@ export default class ClipboardHistoryExtension extends Extension {
     if (this._maxEntriesId) {
       this._settings.disconnect(this._maxEntriesId);
       this._maxEntriesId = 0;
+    }
+    if (this._maxPinnedId) {
+      this._settings.disconnect(this._maxPinnedId);
+      this._maxPinnedId = 0;
     }
     this._monitor?.disable();
     this._monitor = null;

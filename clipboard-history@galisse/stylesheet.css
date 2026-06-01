@@ -42,3 +42,5 @@
   min-width: 18px; margin-right: 6px;
   color: rgba(255,255,255,0.45); font-feature-settings: "tnum";
 }
+.cliphist-section-header { color: rgba(255,255,255,0.5); padding: 4px 8px 2px; font-weight: bold; }
+.cliphist-pin { min-width: 24px; padding: 0 4px; }

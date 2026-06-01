@@ -19,6 +19,11 @@
       <default>false</default>
       <summary>Paste the picked entry into the focused app (needs ydotool or wtype)</summary>
     </key>
+    <key name="max-pinned" type="i">
+      <default>50</default>
+      <range min="5" max="500"/>
+      <summary>Maximum pinned entries (separate from max-entries)</summary>
+    </key>
     <key name="toggle-history" type="as">
       <default><![CDATA[['<Super>v']]]></default>
       <summary>Keybinding to open clipboard history</summary>

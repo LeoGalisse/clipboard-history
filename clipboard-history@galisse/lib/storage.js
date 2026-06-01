@@ -12,9 +12,10 @@ function sha256Bytes(bytes) {
 }
 
 export class Storage {
-  constructor({dir, maxEntries = 50, maxImageBytes = 10 * 1024 * 1024}) {
+  constructor({dir, maxEntries = 50, maxPinned = 50, maxImageBytes = 10 * 1024 * 1024}) {
     this._dir = dir;
     this._maxEntries = maxEntries;
+    this._maxPinned = maxPinned;
     this._maxImageBytes = maxImageBytes;
     this._entries = [];
     GLib.mkdir_with_parents(dir, 0o700);
@@ -86,12 +87,25 @@ export class Storage {
     return GLib.DateTime.new_now_local().to_unix();
   }
 
+  // Dedupe by hash anywhere in the timeline. At head: no-op. Elsewhere:
+  // refresh recency by moving the existing object to head (preserving its pin).
+  _moveToHead(idx, ts) {
+    if (idx === 0)
+      return null;
+    const [entry] = this._entries.splice(idx, 1);
+    entry.ts = ts ?? this._now();
+    this._entries.unshift(entry);
+    this._save();
+    return entry;
+  }
+
   addText(text, ts = null) {
     if (!text || !text.length)
       return null;
     const hash = sha256Str(text);
-    if (this._entries[0]?.hash === hash)
-      return null;
+    const idx = this._entries.findIndex(e => e.hash === hash);
+    if (idx >= 0)
+      return this._moveToHead(idx, ts);
     const entry = {id: this._newId(), type: 'text', text, hash, ts: ts ?? this._now()};
     this._entries.unshift(entry);
     this._evict();
@@ -105,8 +119,9 @@ export class Storage {
     if (bytes.length > this._maxImageBytes)
       return null;
     const hash = sha256Bytes(bytes);
-    if (this._entries[0]?.hash === hash)
-      return null;
+    const idx = this._entries.findIndex(e => e.hash === hash);
+    if (idx >= 0)
+      return this._moveToHead(idx, ts);   // blob already on disk; just move the entry
     const id = this._newId();
     const imageFile = `${id}.png`;
     try {
@@ -123,6 +138,31 @@ export class Storage {
     return entry;
   }
 
+  setPinned(id, pinned) {
+    const entry = this._entries.find(e => e.id === id);
+    if (!entry)
+      return false;
+    entry.pinned = !!pinned;
+    if (pinned)
+      this._enforcePinnedCap();
+    this._evict();
+    this._save();
+    return true;
+  }
+
+  // Un-pin the oldest pinned entries beyond the cap (oldest = later array
+  // position, since newest is unshifted to the front). Un-pinned entries fall
+  // back into the unpinned timeline subject to normal eviction.
+  _enforcePinnedCap() {
+    let pinned = this._entries.filter(e => e.pinned).length;
+    for (let i = this._entries.length - 1; i >= 0 && pinned > this._maxPinned; i--) {
+      if (this._entries[i].pinned) {
+        this._entries[i].pinned = false;
+        pinned--;
+      }
+    }
+  }
+
   delete(id) {
     const idx = this._entries.findIndex(e => e.id === id);
     if (idx < 0)
@@ -134,6 +174,15 @@ export class Storage {
   }
 
   clear() {
+    const kept = [];
+    for (const e of this._entries) {
+      if (e.pinned) kept.push(e); else this._removeImage(e);
+    }
+    this._entries = kept;
+    this._save();
+  }
+
+  clearAll() {
     for (const e of this._entries)
       this._removeImage(e);
     this._entries = [];
@@ -146,9 +195,22 @@ export class Storage {
     this._save();
   }
 
+  setMaxPinned(n) {
+    this._maxPinned = n;
+    this._enforcePinnedCap();
+    this._evict();
+    this._save();
+  }
+
   _evict() {
-    while (this._entries.length > this._maxEntries)
-      this._removeImage(this._entries.pop());
+    let unpinned = this._entries.filter(e => !e.pinned).length;
+    for (let i = this._entries.length - 1; i >= 0 && unpinned > this._maxEntries; i--) {
+      if (!this._entries[i].pinned) {
+        this._removeImage(this._entries[i]);
+        this._entries.splice(i, 1);
+        unpinned--;
+      }
+    }
   }
 
   _removeImage(entry) {

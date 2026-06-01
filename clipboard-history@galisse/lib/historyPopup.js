@@ -170,12 +170,24 @@ class HistoryPopup extends St.Widget {
       this._highlight();   // safe no-op with zero rows
       return;
     }
+    const hasPinned = this._filtered.some(e => e.pinned);
+    let pinnedHeaderDone = false, recentHeaderDone = false;
     this._filtered.forEach((entry, i) => {
+      if (hasPinned && entry.pinned && !pinnedHeaderDone) {
+        this._list.add_child(this._sectionHeader('Pinned')); pinnedHeaderDone = true;
+      }
+      if (hasPinned && !entry.pinned && !recentHeaderDone) {
+        this._list.add_child(this._sectionHeader('Recent')); recentHeaderDone = true;
+      }
       const row = this._makeRow(entry, i);
       this._list.add_child(row);
       this._rows.push(row);
     });
     this._highlight();
+  }
+
+  _sectionHeader(text) {
+    return new St.Label({text, style_class: 'cliphist-section-header', reactive: false});
   }
 
   _makeRow(entry, i) {
@@ -198,6 +210,14 @@ class HistoryPopup extends St.Widget {
       row.add_child(new St.Label({text: preview, x_expand: true,
                                   y_align: Clutter.ActorAlign.CENTER}));
     }
+    const pin = new St.Button({label: entry.pinned ? '📌' : '📍', style_class: 'cliphist-pin'});
+    pin.connect('clicked', () => {
+      this._storage.setPinned(entry.id, !entry.pinned);
+      this._entries = this._storage.entries;
+      this._refilter();
+      return Clutter.EVENT_STOP;
+    });
+    row.add_child(pin);
     const del = new St.Button({label: '✕', style_class: 'cliphist-del'});
     del.connect('clicked', () => {
       this._storage.delete(entry.id);
@@ -255,6 +275,15 @@ class HistoryPopup extends St.Widget {
           return Clutter.EVENT_STOP;
         }
       }
+    }
+    if (sym === Clutter.KEY_p) {
+      const sel = this._filtered[this._selected];
+      if (sel) {
+        this._storage.setPinned(sel.id, !sel.pinned);
+        this._entries = this._storage.entries;
+        this._refilter();
+      }
+      return Clutter.EVENT_STOP;
     }
     return Clutter.EVENT_PROPAGATE;
   }

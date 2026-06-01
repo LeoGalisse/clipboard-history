@@ -179,8 +179,11 @@ class HistoryPopup extends St.Widget {
     // Start with the entry that's currently on the clipboard selected, so it
     // wears the selected-row background. Falls back to the newest (index 0).
     this._currentId = this._getCurrentId ? this._getCurrentId() : null;
-    this._selected = Math.max(0, this._entries.findIndex(e => e.id === this._currentId));
+    this._selected = 0;
     this._refilter();
+    const sel = this._filtered.findIndex(e => e.id === this._currentId);
+    this._selected = sel >= 0 ? sel : 0;
+    this._highlight();
     this.updatePauseUI();
     this.updateAutoPasteUI();
   }

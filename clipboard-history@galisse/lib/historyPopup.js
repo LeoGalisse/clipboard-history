@@ -254,11 +254,15 @@ class HistoryPopup extends St.Widget {
   }
 
   _pick(i) {
+    if (this._flashId) return;   // already committed; ignore further input during the flash
     const entry = this._filtered[i];
     if (!entry)
       return;
     const row = this._rows[i];
-    if (row) row.add_style_class_name('cliphist-row-copied');
+    if (row) {
+      row.remove_style_class_name('cliphist-row-selected');
+      row.add_style_class_name('cliphist-row-copied');
+    }
     // Defer close so the cue is visible, then hand off.
     this._flashId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 140, () => {
       this._flashId = 0;

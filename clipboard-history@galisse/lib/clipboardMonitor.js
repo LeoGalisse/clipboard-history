@@ -2,10 +2,12 @@ import Meta from 'gi://Meta';
 import St from 'gi://St';
 
 import {decideCapture} from './mime.js';
+import {shouldCapture} from './captureGate.js';
 
 export class ClipboardMonitor {
   // storage: Storage instance.
-  // getSettings: () => ({excludeSecrets: boolean}).
+  // getSettings: () => ({excludeSecrets: boolean, paused: boolean,
+  //   excludeApps: string[], excludePatterns: string[]}).
   // onCapture: (currentId: string|null) => void — id of the entry now on the
   //   clipboard (null when the clipboard holds content we didn't store).
   constructor(storage, getSettings, onCapture = null) {
@@ -45,10 +47,16 @@ export class ClipboardMonitor {
     if (this._busy)
       return;
     const mimeTypes = this._clipboard.get_mimetypes(St.ClipboardType.CLIPBOARD);
-    const {excludeSecrets} = this._getSettings();
+    const {excludeSecrets, paused, excludeApps, excludePatterns} = this._getSettings();
     const decision = decideCapture(mimeTypes, {excludeSecrets});
+    // Capture the source app synchronously: focus may change before the async read returns.
+    const sourceApp = global.display.get_focus_window()?.get_wm_class?.() ?? null;
 
     if (decision.action === 'image') {
+      if (!shouldCapture({decision, paused, sourceApp, excludeApps, excludePatterns}).capture) {
+        this._onCapture?.(null);
+        return;
+      }
       this._clipboard.get_content(St.ClipboardType.CLIPBOARD, 'image/png', (cb, bytes) => {
         const data = bytes?.get_data();
         if (data && data.length) {
@@ -58,10 +66,14 @@ export class ClipboardMonitor {
       });
     } else if (decision.action === 'text') {
       this._clipboard.get_text(St.ClipboardType.CLIPBOARD, (cb, text) => {
-        if (text) {
-          this._storage?.addText(text);
-          this._onCapture?.(this._storage?.entries[0]?.id ?? null);
+        if (!text)
+          return;
+        if (!shouldCapture({decision, paused, sourceApp, excludeApps, excludePatterns, text}).capture) {
+          this._onCapture?.(null);
+          return;
         }
+        this._storage?.addText(text);
+        this._onCapture?.(this._storage?.entries[0]?.id ?? null);
       });
     } else {
       // Clipboard now holds content we don't store (secret/unsupported); no

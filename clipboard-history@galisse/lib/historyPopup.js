@@ -15,7 +15,9 @@ class HistoryPopup extends St.Widget {
   // storage: Storage instance. onPick: (entry, {copyOnly}) => void.
   // getCurrentId: () => string|null — id of the entry currently on the clipboard.
   // onBeforeOpen: () => void — called just before pushModal; snapshot focus here.
-  _init(storage, onPick, getCurrentId, onBeforeOpen) {
+  // onTogglePause: () => void — flip the session capture-pause flag.
+  // getPaused: () => boolean — current session capture-pause state.
+  _init(storage, onPick, getCurrentId, onBeforeOpen, onTogglePause, getPaused) {
     // The popup is a full-monitor, transparent, reactive backdrop; the actual
     // content lives in a centered child box. Grabbing the backdrop (not the
     // box) means clicks anywhere on the monitor land on an actor we own, so a
@@ -30,6 +32,8 @@ class HistoryPopup extends St.Widget {
     this._onPick = onPick;
     this._getCurrentId = getCurrentId;
     this._onBeforeOpen = onBeforeOpen;
+    this._onTogglePause = onTogglePause;
+    this._getPaused = getPaused;
     this._currentId = null;
     this._entries = [];
     this._filtered = [];
@@ -49,6 +53,21 @@ class HistoryPopup extends St.Widget {
       y_align: Clutter.ActorAlign.CENTER,
     });
     this.add_child(this._box);
+
+    // Header row at the very top (Task 7 may extend it with more controls).
+    this._header = new St.BoxLayout({style_class: 'cliphist-header'});
+    this._pauseBtn = new St.Button({style_class: 'cliphist-pause-btn'});
+    this._pauseBtn.connect('clicked', () => {
+      this._onTogglePause?.();
+      return Clutter.EVENT_STOP;
+    });
+    this._header.add_child(this._pauseBtn);
+    this._box.add_child(this._header);
+
+    // Paused banner (hidden by default), just under the header.
+    this._pausedBanner = new St.Label({text: 'Capture paused', style_class: 'cliphist-paused'});
+    this._pausedBanner.hide();
+    this._box.add_child(this._pausedBanner);
 
     this._search = new St.Entry({
       style_class: 'cliphist-search',
@@ -96,6 +115,12 @@ class HistoryPopup extends St.Widget {
     return this._isOpen;
   }
 
+  updatePauseUI() {
+    const paused = this._getPaused?.() ?? false;
+    this._pauseBtn.set_label(paused ? '▶ Resume capture' : '⏸ Pause capture');
+    if (paused) this._pausedBanner.show(); else this._pausedBanner.hide();
+  }
+
   open() {
     if (this._isOpen)
       return;
@@ -119,6 +144,7 @@ class HistoryPopup extends St.Widget {
     this._currentId = this._getCurrentId ? this._getCurrentId() : null;
     this._selected = Math.max(0, this._entries.findIndex(e => e.id === this._currentId));
     this._refilter();
+    this.updatePauseUI();
   }
 
   close() {
@@ -302,7 +328,9 @@ class HistoryPopup extends St.Widget {
     bar.add_child(cancelBtn);
 
     this._confirmBar = bar;
-    this._box.insert_child_at_index(bar, 1);
+    // Insert just before the scroll view, robust to header/banner above.
+    const idx = this._box.get_children().indexOf(this._scroll);
+    this._box.insert_child_at_index(bar, idx);
   }
 
   _dismissConfirm() {

@@ -41,6 +41,35 @@ export default class ClipboardHistoryPrefs extends ExtensionPreferences {
     settings.bind('auto-paste', pasteRow, 'active', Gio.SettingsBindFlags.DEFAULT);
     group.add(pasteRow);
 
+    const group2 = new Adw.PreferencesGroup({
+      title: 'Capture exclusions',
+      description: 'Patterns apply to TEXT ONLY. Matched content is never recorded.',
+    });
+
+    const appsRow = new Adw.EntryRow({
+      title: 'Excluded apps (WM classes, comma-separated)',
+      show_apply_button: true,
+    });
+    appsRow.set_text(settings.get_strv('exclude-apps').join(', '));
+    appsRow.connect('apply', () => {
+      const list = appsRow.get_text().split(',').map(s => s.trim()).filter(s => s.length);
+      settings.set_strv('exclude-apps', list);
+    });
+    group2.add(appsRow);
+
+    const patternsRow = new Adw.EntryRow({
+      title: 'Excluded text patterns (regex, comma-separated)',
+      show_apply_button: true,
+    });
+    patternsRow.set_text(settings.get_strv('exclude-patterns').join(', '));
+    patternsRow.connect('apply', () => {
+      const list = patternsRow.get_text().split(',').map(s => s.trim()).filter(s => s.length);
+      settings.set_strv('exclude-patterns', list);
+    });
+    group2.add(patternsRow);
+
+    page.add(group2);
+
     window.add(page);
   }
 }

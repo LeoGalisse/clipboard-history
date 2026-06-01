@@ -46,3 +46,6 @@
 .cliphist-pin { min-width: 24px; padding: 0 4px; }
 .cliphist-confirm { background-color: rgba(80,40,40,0.6); border-radius: 8px; padding: 8px; spacing: 8px; }
 .cliphist-confirm-danger { color: #ff8a80; }
+.cliphist-paused { background-color: rgba(90,70,20,0.5); color: #ffd54f; border-radius: 8px; padding: 6px 10px; }
+.cliphist-pause-btn { min-width: 28px; }
+.cliphist-header { spacing: 6px; }

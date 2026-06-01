@@ -18,6 +18,7 @@ export default class ClipboardHistoryExtension extends Extension {
     this._currentId = null;
     this._targetWindow = null;
     this._missingBackendNotified = false;
+    this._paused = false;
     this._settings = this.getSettings();
     this._pasteBackend = detectBackend();
 
@@ -36,7 +37,12 @@ export default class ClipboardHistoryExtension extends Extension {
       this._storage.setMaxPinned(this._settings.get_int('max-pinned')));
 
     this._monitor = new ClipboardMonitor(this._storage,
-      () => ({excludeSecrets: this._settings.get_boolean('exclude-secrets')}),
+      () => ({
+        excludeSecrets: this._settings.get_boolean('exclude-secrets'),
+        paused: this._paused,
+        excludeApps: this._settings.get_strv('exclude-apps'),
+        excludePatterns: this._settings.get_strv('exclude-patterns'),
+      }),
       id => { this._currentId = id; });
     this._monitor.enable();
 
@@ -46,6 +52,8 @@ export default class ClipboardHistoryExtension extends Extension {
       (entry, opts) => this._applyEntry(entry, opts),
       () => this._currentId,
       () => { this._rememberFocus(); },
+      () => this.togglePause(),
+      () => this._paused,
     );
 
     Main.wm.addKeybinding(
@@ -85,6 +93,12 @@ export default class ClipboardHistoryExtension extends Extension {
     this._currentId = null;
     this._targetWindow = null;
     this._pasteBackend = null;
+    this._paused = false;   // session-scoped; reset for clarity
+  }
+
+  togglePause() {
+    this._paused = !this._paused;
+    this._popup?.updatePauseUI?.();
   }
 
   _rememberFocus() {

@@ -24,6 +24,14 @@
       <range min="5" max="500"/>
       <summary>Maximum pinned entries (separate from max-entries)</summary>
     </key>
+    <key name="exclude-apps" type="as">
+      <default>[]</default>
+      <summary>App IDs / WM classes whose copies are never stored</summary>
+    </key>
+    <key name="exclude-patterns" type="as">
+      <default>[]</default>
+      <summary>Regex patterns (text only) whose matches are never stored</summary>
+    </key>
     <key name="toggle-history" type="as">
       <default><![CDATA[['<Super>v']]]></default>
       <summary>Keybinding to open clipboard history</summary>

@@ -13,6 +13,7 @@ import {HistoryPopup} from './lib/historyPopup.js';
 export default class ClipboardHistoryExtension extends Extension {
   enable() {
     this._resumeTimeoutId = 0;
+    this._currentId = null;
     this._settings = this.getSettings();
 
     const dir = GLib.build_filenamev([GLib.get_user_data_dir(), this.uuid]);
@@ -27,11 +28,13 @@ export default class ClipboardHistoryExtension extends Extension {
       this._storage.setMaxEntries(this._settings.get_int('max-entries')));
 
     this._monitor = new ClipboardMonitor(this._storage,
-      () => ({excludeSecrets: this._settings.get_boolean('exclude-secrets')}));
+      () => ({excludeSecrets: this._settings.get_boolean('exclude-secrets')}),
+      id => { this._currentId = id; });
     this._monitor.enable();
 
     this._clipboard = St.Clipboard.get_default();
-    this._popup = new HistoryPopup(this._storage, entry => this._applyEntry(entry));
+    this._popup = new HistoryPopup(this._storage, entry => this._applyEntry(entry),
+      () => this._currentId);
 
     Main.wm.addKeybinding(
       'toggle-history',
@@ -59,6 +62,7 @@ export default class ClipboardHistoryExtension extends Extension {
     this._clipboard = null;
     this._storage = null;
     this._settings = null;
+    this._currentId = null;
   }
 
   _togglePopup() {
@@ -74,6 +78,7 @@ export default class ClipboardHistoryExtension extends Extension {
       this._resumeTimeoutId = 0;
     }
     this._monitor.suspend();
+    this._currentId = entry.id;
     if (entry.type === 'image') {
       const path = this._storage.imagePath(entry);
       const [ok, bytes] = GLib.file_get_contents(path);

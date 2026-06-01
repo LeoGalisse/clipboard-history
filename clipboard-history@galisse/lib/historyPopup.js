@@ -12,7 +12,8 @@ const THUMB = 40;
 export const HistoryPopup = GObject.registerClass(
 class HistoryPopup extends St.Widget {
   // storage: Storage instance. onPick: (entry) => void.
-  _init(storage, onPick) {
+  // getCurrentId: () => string|null — id of the entry currently on the clipboard.
+  _init(storage, onPick, getCurrentId) {
     // The popup is a full-monitor, transparent, reactive backdrop; the actual
     // content lives in a centered child box. Grabbing the backdrop (not the
     // box) means clicks anywhere on the monitor land on an actor we own, so a
@@ -25,6 +26,8 @@ class HistoryPopup extends St.Widget {
     });
     this._storage = storage;
     this._onPick = onPick;
+    this._getCurrentId = getCurrentId;
+    this._currentId = null;
     this._entries = [];
     this._filtered = [];
     this._rows = [];
@@ -65,10 +68,16 @@ class HistoryPopup extends St.Widget {
     });
     this._box.add_child(this._clearBtn);
 
-    // A press whose source is the backdrop itself (not the content box or any
-    // of its descendants) is a click outside the popup — dismiss.
+    // A press outside the content box (i.e. on the surrounding backdrop) is a
+    // click outside the popup — dismiss. Coordinate test rather than event
+    // source, so it works regardless of which descendant reports as source.
     this.connect('button-press-event', (actor, event) => {
-      if (event.get_source() === this) {
+      const [ex, ey] = event.get_coords();
+      const [bx, by] = this._box.get_transformed_position();
+      const bw = this._box.get_width();
+      const bh = this._box.get_height();
+      const inside = ex >= bx && ex <= bx + bw && ey >= by && ey <= by + bh;
+      if (!inside) {
         this.close();
         return Clutter.EVENT_STOP;
       }
@@ -98,6 +107,7 @@ class HistoryPopup extends St.Widget {
     }
     this._isOpen = true;
     global.stage.set_key_focus(this._search.clutter_text);
+    this._currentId = this._getCurrentId ? this._getCurrentId() : null;
     this._refilter();
   }
 
@@ -146,7 +156,10 @@ class HistoryPopup extends St.Widget {
   }
 
   _makeRow(entry, i) {
-    const row = new St.BoxLayout({style_class: 'cliphist-row', reactive: true, x_expand: true});
+    // track_hover drives the St `:hover` pseudo-class (accounting for child
+    // actors), giving a hover highlight separate from keyboard selection.
+    const row = new St.BoxLayout({style_class: 'cliphist-row', reactive: true,
+                                  track_hover: true, x_expand: true});
     if (entry.type === 'image') {
       const thumb = this._thumbnail(entry);
       if (thumb)
@@ -156,6 +169,10 @@ class HistoryPopup extends St.Widget {
     } else {
       const preview = entry.text.replace(/\s+/g, ' ').slice(0, 120);
       row.add_child(new St.Label({text: preview, x_expand: true,
+                                  y_align: Clutter.ActorAlign.CENTER}));
+    }
+    if (entry.id === this._currentId) {
+      row.add_child(new St.Label({text: '●', style_class: 'cliphist-current',
                                   y_align: Clutter.ActorAlign.CENTER}));
     }
     const del = new St.Button({label: '✕', style_class: 'cliphist-del'});

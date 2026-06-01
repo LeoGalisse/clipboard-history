@@ -107,7 +107,10 @@ class HistoryPopup extends St.Widget {
     }
     this._isOpen = true;
     global.stage.set_key_focus(this._search.clutter_text);
+    // Start with the entry that's currently on the clipboard selected, so it
+    // wears the selected-row background. Falls back to the newest (index 0).
     this._currentId = this._getCurrentId ? this._getCurrentId() : null;
+    this._selected = Math.max(0, this._entries.findIndex(e => e.id === this._currentId));
     this._refilter();
   }
 
@@ -169,10 +172,6 @@ class HistoryPopup extends St.Widget {
     } else {
       const preview = entry.text.replace(/\s+/g, ' ').slice(0, 120);
       row.add_child(new St.Label({text: preview, x_expand: true,
-                                  y_align: Clutter.ActorAlign.CENTER}));
-    }
-    if (entry.id === this._currentId) {
-      row.add_child(new St.Label({text: '●', style_class: 'cliphist-current',
                                   y_align: Clutter.ActorAlign.CENTER}));
     }
     const del = new St.Button({label: '✕', style_class: 'cliphist-del'});

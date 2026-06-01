@@ -25,11 +25,6 @@
 .cliphist-row-selected {
   background-color: rgba(120, 120, 255, 0.35);
 }
-.cliphist-current {
-  color: rgb(120, 220, 120);
-  font-weight: bold;
-  padding: 0 4px;
-}
 .cliphist-del {
   min-width: 24px;
   padding: 0 6px;

@@ -12,8 +12,9 @@ const THUMB = 40;
 
 export const HistoryPopup = GObject.registerClass(
 class HistoryPopup extends St.Widget {
-  // storage: Storage instance. onPick: (entry) => void.
+  // storage: Storage instance. onPick: (entry, {copyOnly}) => void.
   // getCurrentId: () => string|null — id of the entry currently on the clipboard.
+  // onBeforeOpen: () => void — called just before pushModal; snapshot focus here.
   _init(storage, onPick, getCurrentId, onBeforeOpen) {
     // The popup is a full-monitor, transparent, reactive backdrop; the actual
     // content lives in a centered child box. Grabbing the backdrop (not the

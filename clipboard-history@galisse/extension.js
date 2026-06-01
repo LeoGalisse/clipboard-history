@@ -140,7 +140,8 @@ export default class ClipboardHistoryExtension extends Extension {
     // Small delay so the target window is focused before the synthetic Ctrl+V.
     this._pasteTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 120, () => {
       this._pasteTimeoutId = 0;
-      emitPaste(this._pasteBackend);
+      if (!emitPaste(this._pasteBackend))
+        logError(new Error('emitPaste failed'), 'clipboard-history: auto-paste');
       return GLib.SOURCE_REMOVE;
     });
   }

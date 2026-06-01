@@ -17,7 +17,11 @@ class HistoryPopup extends St.Widget {
   // onBeforeOpen: () => void — called just before pushModal; snapshot focus here.
   // onTogglePause: () => void — flip the session capture-pause flag.
   // getPaused: () => boolean — current session capture-pause state.
-  _init(storage, onPick, getCurrentId, onBeforeOpen, onTogglePause, getPaused) {
+  // onOpenPrefs: () => void — open the extension preferences window.
+  // onToggleAutoPaste: () => void — flip the auto-paste setting.
+  // getAutoPaste: () => boolean — current auto-paste setting value.
+  _init(storage, onPick, getCurrentId, onBeforeOpen, onTogglePause, getPaused,
+        onOpenPrefs, onToggleAutoPaste, getAutoPaste) {
     // The popup is a full-monitor, transparent, reactive backdrop; the actual
     // content lives in a centered child box. Grabbing the backdrop (not the
     // box) means clicks anywhere on the monitor land on an actor we own, so a
@@ -34,6 +38,9 @@ class HistoryPopup extends St.Widget {
     this._onBeforeOpen = onBeforeOpen;
     this._onTogglePause = onTogglePause;
     this._getPaused = getPaused;
+    this._onOpenPrefs = onOpenPrefs;
+    this._onToggleAutoPaste = onToggleAutoPaste;
+    this._getAutoPaste = getAutoPaste;
     this._currentId = null;
     this._entries = [];
     this._filtered = [];
@@ -62,6 +69,23 @@ class HistoryPopup extends St.Widget {
       return Clutter.EVENT_STOP;
     });
     this._header.add_child(this._pauseBtn);
+
+    this._autoPasteBtn = new St.Button({style_class: 'cliphist-toggle'});
+    this._autoPasteBtn.connect('clicked', () => {
+      this._onToggleAutoPaste?.();
+      return Clutter.EVENT_STOP;
+    });
+    this._header.add_child(this._autoPasteBtn);
+
+    this._gearBtn = new St.Button({style_class: 'cliphist-gear',
+      child: new St.Icon({icon_name: 'emblem-system-symbolic', icon_size: 16})});
+    this._gearBtn.connect('clicked', () => {
+      this.close();
+      this._onOpenPrefs?.();
+      return Clutter.EVENT_STOP;
+    });
+    this._header.add_child(this._gearBtn);
+
     this._box.add_child(this._header);
 
     // Paused banner (hidden by default), just under the header.
@@ -73,6 +97,7 @@ class HistoryPopup extends St.Widget {
     // the popup is first opened. _getPaused is already stored above; updatePauseUI
     // uses optional-chaining (?.) so this is safe if getPaused was not supplied.
     this.updatePauseUI();
+    this.updateAutoPasteUI();
 
     this._search = new St.Entry({
       style_class: 'cliphist-search',
@@ -126,6 +151,11 @@ class HistoryPopup extends St.Widget {
     if (paused) this._pausedBanner.show(); else this._pausedBanner.hide();
   }
 
+  updateAutoPasteUI() {
+    const on = this._getAutoPaste?.() ?? false;
+    this._autoPasteBtn.set_label(on ? 'Auto-paste: on' : 'Auto-paste: off');
+  }
+
   open() {
     if (this._isOpen)
       return;
@@ -150,6 +180,7 @@ class HistoryPopup extends St.Widget {
     this._selected = Math.max(0, this._entries.findIndex(e => e.id === this._currentId));
     this._refilter();
     this.updatePauseUI();
+    this.updateAutoPasteUI();
   }
 
   close() {

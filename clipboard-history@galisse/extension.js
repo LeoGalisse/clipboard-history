@@ -54,6 +54,9 @@ export default class ClipboardHistoryExtension extends Extension {
       () => { this._rememberFocus(); },
       () => this.togglePause(),
       () => this._paused,
+      () => this.openPrefs(),
+      () => this.toggleAutoPaste(),
+      () => this._settings.get_boolean('auto-paste'),
     );
 
     Main.wm.addKeybinding(
@@ -62,9 +65,23 @@ export default class ClipboardHistoryExtension extends Extension {
       Meta.KeyBindingFlags.NONE,
       Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW,
       () => this._togglePopup());
+
+    this._toggleHistoryId = this._settings.connect('changed::toggle-history', () => {
+      Main.wm.removeKeybinding('toggle-history');
+      Main.wm.addKeybinding(
+        'toggle-history',
+        this._settings,
+        Meta.KeyBindingFlags.NONE,
+        Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW,
+        () => this._togglePopup());
+    });
   }
 
   disable() {
+    if (this._toggleHistoryId) {
+      this._settings.disconnect(this._toggleHistoryId);
+      this._toggleHistoryId = 0;
+    }
     Main.wm.removeKeybinding('toggle-history');
     if (this._resumeTimeoutId) {
       GLib.Source.remove(this._resumeTimeoutId);
@@ -99,6 +116,24 @@ export default class ClipboardHistoryExtension extends Extension {
   togglePause() {
     this._paused = !this._paused;
     this._popup?.updatePauseUI?.();
+  }
+
+  openPrefs() {
+    // Extension base provides openPreferences() on Shell 45+; fall back to the CLI.
+    if (typeof this.openPreferences === 'function') {
+      this.openPreferences();
+      return;
+    }
+    try {
+      Gio.Subprocess.new(['gnome-extensions', 'prefs', this.uuid], Gio.SubprocessFlags.NONE);
+    } catch (e) {
+      logError(e, 'clipboard-history: open prefs');
+    }
+  }
+
+  toggleAutoPaste() {
+    this._settings.set_boolean('auto-paste', !this._settings.get_boolean('auto-paste'));
+    this._popup?.updateAutoPasteUI?.();
   }
 
   _rememberFocus() {
